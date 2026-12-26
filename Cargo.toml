@@ -21,7 +21,7 @@ argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
 blake3 = "1.5"
 chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 clap = { version = "4.5", features = ["derive"] }
-eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
 fastcdc = "3.1"
 fsst-rs = "0.7"
 getrandom = "0.2"
@@ -34,7 +34,7 @@ png = "0.17"
 proptest = "1.6"
 rayon = "1.10"
 rfd = "0.15"
-ruzstd = "0.7"
+ruzstd = "0.9"
 ryg-rans-rs = { version = "0.5", features = ["alloc"] }
 thiserror = "2.0"
 walkdir = "2.5"
@@ -42,7 +42,7 @@ wasm-bindgen = "0.2"
 wide = "1.8"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 zeroize = "1.9"
-zip = { version = "2.2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 zstd = "0.13"
 
 [profile.release]

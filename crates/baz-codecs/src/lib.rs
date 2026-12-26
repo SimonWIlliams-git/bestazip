@@ -105,8 +105,8 @@ pub const DELTA8_CH4_SHUFFLE4: u8 = 105;
 
 /// Pure-Rust Zstd frame decompression via `ruzstd` with strict upper bound enforcement.
 pub fn zstd_decompress_pure_rust(data: &[u8], max_len: usize) -> Result<Vec<u8>> {
-    let mut decoder =
-        ruzstd::StreamingDecoder::new(data).map_err(|e| CodecError::Decode(e.to_string()))?;
+    let mut decoder = ruzstd::decoding::StreamingDecoder::new(data)
+        .map_err(|e| CodecError::Decode(e.to_string()))?;
     let mut out = Vec::with_capacity(max_len.min(1024 * 1024));
     let mut limited = (&mut decoder).take((max_len as u64).saturating_add(1));
     limited.read_to_end(&mut out)?;
@@ -116,15 +116,15 @@ pub fn zstd_decompress_pure_rust(data: &[u8], max_len: usize) -> Result<Vec<u8>>
     Ok(out)
 }
 
-/// Pure-Rust Zstd frame decompression with a trained Zstd dictionary via `ruzstd::FrameDecoder`.
+/// Pure-Rust Zstd frame decompression with a trained Zstd dictionary via `ruzstd::decoding::FrameDecoder`.
 pub fn zstd_decompress_with_dict_pure_rust(
     data: &[u8],
     dict_bytes: &[u8],
     max_len: usize,
 ) -> Result<Vec<u8>> {
-    let dict = ruzstd::decoding::dictionary::Dictionary::decode_dict(dict_bytes)
+    let dict = ruzstd::decoding::Dictionary::decode_dict(dict_bytes)
         .map_err(|e| CodecError::Decode(format!("invalid zstd dict: {e}")))?;
-    let mut decoder = ruzstd::FrameDecoder::new();
+    let mut decoder = ruzstd::decoding::FrameDecoder::new();
     decoder
         .add_dict(dict)
         .map_err(|e| CodecError::Decode(format!("add zstd dict failed: {e}")))?;
@@ -138,7 +138,7 @@ pub fn zstd_decompress_with_dict_pure_rust(
         decoder
             .decode_blocks(
                 &mut cursor,
-                ruzstd::BlockDecodingStrategy::UptoBytes(64 * 1024),
+                ruzstd::decoding::BlockDecodingStrategy::UptoBytes(64 * 1024),
             )
             .map_err(|e| CodecError::Decode(format!("decode zstd dict block failed: {e}")))?;
         if let Some(chunk) = decoder.collect() {
