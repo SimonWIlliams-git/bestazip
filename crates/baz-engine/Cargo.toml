@@ -1,0 +1,27 @@
+[package]
+name = "baz-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Smart-Solid deduplicating, format-aware, encrypted archive engine for BESTAZIP (.baz)"
+
+[features]
+default = []
+jxl-encode = ["baz-codecs-native/jxl-encode"]
+
+[dependencies]
+blake3.workspace = true
+fastcdc.workspace = true
+baz-codecs = { path = "../baz-codecs" }
+baz-codecs-native = { path = "../baz-codecs-native" }
+baz-format = { path = "../baz-format" }
+rayon.workspace = true
+thiserror.workspace = true
+walkdir.workspace = true
+xxhash-rust.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+jpeg-encoder.workspace = true
+png.workspace = true
+proptest.workspace = true

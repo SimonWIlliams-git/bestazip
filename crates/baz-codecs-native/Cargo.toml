@@ -1,0 +1,22 @@
+[package]
+name = "baz-codecs-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Feature-gated native desktop encoders (libzstd fast encode + dictionary training, optional libjxl jbrd transcoding) for BESTAZIP (.baz)"
+
+[features]
+default = []
+jxl-encode = ["dep:jpegxl-rs"]
+
+[dependencies]
+jpegxl-rs = { workspace = true, optional = true }
+baz-codecs = { path = "../baz-codecs" }
+baz-format = { path = "../baz-format" }
+baz-neural = { path = "../baz-neural", features = ["parallel"] }
+thiserror.workspace = true
+xxhash-rust.workspace = true
+zstd.workspace = true
+
+[dev-dependencies]
+jpeg-encoder.workspace = true

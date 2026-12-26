@@ -1,0 +1,52 @@
+name: Deploy Web WASM Extractor to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "crates/baz-wasm/**"
+      - "crates/baz-format/**"
+      - "crates/baz-codecs/**"
+      - "crates/baz-neural/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Build Pure-Rust baz-wasm into web/pkg
+        run: |
+          cargo install --locked wasm-bindgen-cli
+          cargo build --profile wasm-release --target wasm32-unknown-unknown -p baz-wasm
+          wasm-bindgen --target web --out-dir web/pkg target/wasm32-unknown-unknown/wasm-release/baz_wasm.wasm
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

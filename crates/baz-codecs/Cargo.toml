@@ -1,0 +1,34 @@
+[package]
+name = "baz-codecs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "100% Pure-Rust WASM-ready lossless codecs, format-aware transforms, and AEAD crypto for BESTAZIP (.baz)"
+
+[features]
+default = ["lepton", "encrypt-rng", "lzma-encode"]
+lepton = ["dep:lepton_jpeg"]
+encrypt-rng = ["dep:getrandom"]
+lzma-encode = ["lzma-rust2/encoder"]
+
+[dependencies]
+argon2.workspace = true
+chacha20poly1305.workspace = true
+fsst-rs.workspace = true
+getrandom = { workspace = true, optional = true }
+lepton_jpeg = { workspace = true, optional = true }
+lzma-rust2.workspace = true
+pco.workspace = true
+png.workspace = true
+baz-format = { path = "../baz-format" }
+baz-neural = { path = "../baz-neural" }
+ruzstd.workspace = true
+ryg-rans-rs.workspace = true
+thiserror.workspace = true
+wide.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+jpeg-encoder.workspace = true
+proptest.workspace = true
+zstd.workspace = true

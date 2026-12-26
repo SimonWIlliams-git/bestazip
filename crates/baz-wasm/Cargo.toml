@@ -1,0 +1,19 @@
+[package]
+name = "baz-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "100% Pure-Rust WebAssembly decoder for BESTAZIP (.baz) — zero-install offline browser extraction"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+blake3.workspace = true
+baz-codecs = { path = "../baz-codecs", default-features = false, features = ["lepton"] }
+baz-format = { path = "../baz-format" }
+wasm-bindgen.workspace = true
+xxhash-rust.workspace = true
+
+[dev-dependencies]
+baz-engine = { path = "../baz-engine" }

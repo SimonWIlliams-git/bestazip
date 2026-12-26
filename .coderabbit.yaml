@@ -1,0 +1,41 @@
+# CodeRabbit Configuration for BESTAZIP (baz / .baz)
+# Free for public open-source repositories via GitHub Marketplace.
+language: en-US
+early_access: false
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!Cargo.lock"
+    - "!web/pkg/**"
+    - "!benches/results.json"
+    - "!docs/BENCHMARKS.md"
+  path_instructions:
+    - path: "crates/**"
+      instructions: >-
+        Verify `#![forbid(unsafe_code)]`, strict pre-allocation bounds against zip-bombs/OOM,
+        `checked_add`/`checked_mul` for WASM32 safety, and zero C/C++ dependencies outside
+        `crates/baz-codecs-native`.
+    - path: "crates/baz-neural/**"
+      instructions: >-
+        Enforce ZERO floating-point (`f32`/`f64`) arithmetic anywhere in `baz-neural` to preserve
+        100% bit-exact cross-platform determinism (x86_64, ARM64, WASM32).
+    - path: "crates/baz-codecs/src/crypto.rs"
+      instructions: >-
+        Review cryptographic code for nonce reuse, AAD binding completeness, key zeroization
+        (`zeroize`), and KDF parameter validation.
+    - path: "web/**"
+      instructions: >-
+        Review for strict CSP compliance, XSS safety (no unsafe innerHTML on archive paths),
+        URL scheme validation, and bounded DOM rendering.
+
+chat:
+  auto_reply: true

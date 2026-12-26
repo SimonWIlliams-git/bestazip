@@ -1,0 +1,16 @@
+[package]
+name = "baz-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Native drag-and-drop desktop GUI for BESTAZIP (.baz) built with egui/eframe"
+
+[[bin]]
+name = "baz-gui"
+path = "src/main.rs"
+
+[dependencies]
+eframe.workspace = true
+baz-engine = { path = "../baz-engine" }
+baz-format = { path = "../baz-format" }
+rfd.workspace = true

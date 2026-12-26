@@ -1,0 +1,21 @@
+[package]
+name = "baz-neural"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "100% deterministic integer-only (i8/i32) 12-model neural + ICM + logistic mixer + dual SSE + rANS codec for BESTAZIP (--ultra-neural)"
+
+[features]
+default = []
+parallel = ["dep:rayon"]
+
+[dependencies]
+rayon = { workspace = true, optional = true }
+ryg-rans-rs.workspace = true
+thiserror.workspace = true
+wide.workspace = true
+
+[dev-dependencies]
+blake3.workspace = true
+proptest.workspace = true
+zstd.workspace = true

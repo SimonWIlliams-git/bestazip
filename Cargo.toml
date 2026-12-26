@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/baz-format",
+    "crates/baz-codecs",
+    "crates/baz-codecs-native",
+    "crates/baz-neural",
+    "crates/baz-engine",
+    "crates/baz-cli",
+    "crates/baz-gui",
+    "crates/baz-wasm",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+blake3 = "1.5"
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+clap = { version = "4.5", features = ["derive"] }
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+fastcdc = "3.1"
+fsst-rs = "0.7"
+getrandom = "0.2"
+jpeg-encoder = "0.7"
+jpegxl-rs = { version = "0.11", default-features = false, features = ["vendored"] }
+lepton_jpeg = "0.5"
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std"] }
+pco = "1.0"
+png = "0.17"
+proptest = "1.6"
+rayon = "1.10"
+rfd = "0.15"
+ruzstd = "0.7"
+ryg-rans-rs = { version = "0.5", features = ["alloc"] }
+thiserror = "2.0"
+walkdir = "2.5"
+wasm-bindgen = "0.2"
+wide = "1.8"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+zeroize = "1.9"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+zstd = "0.13"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

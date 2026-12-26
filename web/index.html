@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http:; object-src 'none'; base-uri 'none';"
+  />
+  <title>BESTAZIP (.baz) — Browser &amp; HTTP Range Extractor</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a27;
+      --surface: #0f172a;
+      --border: #1e293b;
+      --accent: #38bdf8;
+      --accent-dark: #082f49;
+      --ok: #34d399;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --err: #f87171;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      box-sizing: border-box;
+    }
+    .app {
+      width: 100%;
+      max-width: 920px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    h1 { margin: 0 0 .4rem; font-size: 1.65rem; }
+    p.sub { margin: 0 0 1.4rem; color: var(--muted); font-size: .95rem; line-height: 1.45; }
+    .drop {
+      display: block;
+      border: 2px dashed #334155;
+      border-radius: 12px;
+      padding: 1.75rem;
+      text-align: center;
+      cursor: pointer;
+      transition: .15s;
+    }
+    .drop:hover, .drop.dragover { border-color: var(--accent); background: rgba(56, 189, 248, .08); }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+      margin: 1rem 0;
+      color: var(--muted);
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+    .row input {
+      flex: 1;
+      min-width: 220px;
+      background: var(--surface);
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: .55rem .85rem;
+      border-radius: 8px;
+      font-size: .92rem;
+    }
+    .pw-row { display: none; margin-top: 1rem; }
+    .toolbar { display: none; margin-top: 1.2rem; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; }
+    .badges { display: flex; gap: .45rem; flex-wrap: wrap; }
+    .badge {
+      font-size: .78rem;
+      padding: .2rem .55rem;
+      border-radius: 999px;
+      background: #1e293b;
+      color: var(--accent);
+      border: 1px solid #334155;
+    }
+    .badge.ok { color: var(--ok); }
+    .search {
+      background: var(--surface);
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: .42rem .75rem;
+      border-radius: 8px;
+      min-width: 220px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: .8rem; font-size: .9rem; }
+    th, td { text-align: left; padding: .55rem .45rem; border-bottom: 1px solid var(--border); word-break: break-all; }
+    th { color: var(--muted); font-weight: 600; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+    button {
+      background: var(--accent);
+      color: var(--accent-dark);
+      border: 0;
+      border-radius: 7px;
+      padding: .48rem .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { filter: brightness(1.1); }
+    button:disabled { opacity: .55; cursor: wait; }
+    #status { margin-top: 1rem; color: var(--muted); font-size: .92rem; }
+    .error { color: var(--err) !important; }
+    .ok-text { color: var(--ok) !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>BESTAZIP (<code>.baz</code>) Pure-Rust WASM Extractor</h1>
+    <p class="sub">
+      Zero-install client-side extractor with <strong>O(1) HTTP Range Requests</strong> &amp; zero-RAM local slicing:
+      open multi-GB <code>.baz</code> archives online (S3, R2, GitHub Releases, local HTTP) downloading only a few KB,
+      with full client-side <code>BLAKE3</code> + <code>XXH3</code> + <code>Argon2id/ChaCha20-Poly1305</code> verification.
+    </p>
+
+    <label id="dropZone" class="drop">
+      <strong>Drop a local <code>.baz</code> archive here or click to select</strong>
+      <div style="font-size:.82rem;color:var(--muted);margin-top:.35rem">Uses <code>File.slice()</code> on-demand — handles multi-GB files without loading them into RAM</div>
+      <input id="fileInput" type="file" accept=".baz" style="display:none" />
+    </label>
+
+    <div class="divider">or open via URL (HTTP Range Requests)</div>
+
+    <div class="row">
+      <input id="urlInput" type="url" placeholder="https://example.com/backup.baz (CORS + Accept-Ranges enabled)" />
+      <button id="openUrlBtn">Open Remote URL</button>
+    </div>
+
+    <div id="pwRow" class="row pw-row">
+      <input id="pwInput" type="password" placeholder="Enter archive password (Argon2id + ChaCha20-Poly1305)..." />
+      <button id="unlockBtn">Unlock</button>
+    </div>
+
+    <div id="status"></div>
+
+    <div id="toolbar" class="toolbar">
+      <div id="badges" class="badges"></div>
+      <input id="searchInput" class="search" type="search" placeholder="Filter files..." />
+    </div>
+
+    <table id="table" style="display:none">
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Raw Size</th>
+          <th>Fetch Size</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="pager" style="display:none;margin-top:.8rem;text-align:center">
+      <button id="loadMoreBtn">Load More Entries</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import init, { inspect_range_bootstrap, RemoteArchive } from "./pkg/baz_wasm.js";
+    await init();
+
+    const PAGE_SIZE = 200;
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const urlInput = document.getElementById("urlInput");
+    const openUrlBtn = document.getElementById("openUrlBtn");
+    const pwRow = document.getElementById("pwRow");
+    const pwInput = document.getElementById("pwInput");
+    const unlockBtn = document.getElementById("unlockBtn");
+    const status = document.getElementById("status");
+    const toolbar = document.getElementById("toolbar");
+    const badges = document.getElementById("badges");
+    const searchInput = document.getElementById("searchInput");
+    const table = document.getElementById("table");
+    const rows = document.getElementById("rows");
+    const pager = document.getElementById("pager");
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+
+    /** Active split-fetch session */
+    let session = null;
+    let currentFiltered = [];
+    let renderedCount = 0;
+
+    function validateHttpUrl(raw) {
+      let parsed;
+      try {
+        parsed = new URL(raw);
+      } catch {
+        throw new Error("Invalid URL format");
+      }
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        throw new Error(`Blocked unsupported URL scheme: ${parsed.protocol} (only http/https allowed)`);
+      }
+      return parsed.href;
+    }
+
+    function fmtBytes(n) {
+      if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(2)} GiB`;
+      if (n >= 1024 ** 2) return `${(n / 1024 ** 2).toFixed(2)} MiB`;
+      if (n >= 1024) return `${(n / 1024).toFixed(1)} KiB`;
+      return `${n} B`;
+    }
+
+    function setStatus(msg, cls = "") {
+      status.className = cls;
+      status.textContent = msg;
+    }
+
+    /** Create a unified byte-range reader over a local File (File.slice) */
+    function createLocalSource(file) {
+      return {
+        mode: "Local Slice",
+        name: file.name,
+        totalSize: file.size,
+        bytesRead: 0,
+        async readRange(start, length) {
+          const buf = new Uint8Array(await file.slice(start, start + length).arrayBuffer());
+          this.bytesRead += buf.byteLength;
+          return buf;
+        },
+        async readTail(length) {
+          const start = Math.max(0, file.size - length);
+          return this.readRange(start, file.size - start);
+        },
+      };
+    }
+
+    /** Create a unified byte-range reader over an HTTP(S) URL using Range requests */
+    function createHttpSource(url) {
+      let totalSize = null;
+      const source = {
+        mode: "HTTP Range",
+        name: url.split("/").pop() || url,
+        get totalSize() { return totalSize; },
+        bytesRead: 0,
+        async readRange(start, length) {
+          const end = start + length - 1;
+          const res = await fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
+          if (res.status !== 206 && res.status !== 200) {
+            throw new Error(`HTTP ${res.status} fetching bytes=${start}-${end}`);
+          }
+          const cr = res.headers.get("Content-Range");
+          if (cr) {
+            const m = /\/(\d+)$/.exec(cr);
+            if (m) totalSize = Number(m[1]);
+          }
+          const buf = new Uint8Array(await res.arrayBuffer());
+          this.bytesRead += buf.byteLength;
+          if (res.status === 200 && totalSize === null) {
+            totalSize = buf.byteLength;
+            return buf.slice(start, start + length);
+          }
+          return buf;
+        },
+        async readTail(length) {
+          const res = await fetch(url, { headers: { Range: `bytes=-${length}` } });
+          if (res.status !== 206 && res.status !== 200) {
+            throw new Error(`HTTP ${res.status} fetching tail bytes=-${length}`);
+          }
+          const cr = res.headers.get("Content-Range");
+          if (cr) {
+            const m = /\/(\d+)$/.exec(cr);
+            if (m) totalSize = Number(m[1]);
+          }
+          const buf = new Uint8Array(await res.arrayBuffer());
+          this.bytesRead += buf.byteLength;
+          if (res.status === 200) {
+            totalSize = buf.byteLength;
+            return buf.slice(Math.max(0, buf.byteLength - length));
+          }
+          return buf;
+        },
+      };
+      return source;
+    }
+
+    async function bootstrapSource(source) {
+      if (session && session.archive) {
+        session.archive.free();
+      }
+      session = null;
+      table.style.display = "none";
+      pager.style.display = "none";
+      toolbar.style.display = "none";
+      pwRow.style.display = "none";
+      setStatus(`Reading 56B header + 32B footer via ${source.mode}...`);
+
+      try {
+        // 1. Fetch ONLY first 56 bytes + last 32 bytes in parallel!
+        const [headBytes, footerBytes] = await Promise.all([
+          source.readRange(0, 56),
+          source.readTail(32),
+        ]);
+        const boot = JSON.parse(
+          inspect_range_bootstrap(
+            headBytes,
+            footerBytes,
+            source.totalSize !== null ? source.totalSize : undefined
+          )
+        );
+
+        // 2. Fetch ONLY the compressed Central Directory!
+        setStatus(`Fetching Central Directory (${fmtBytes(boot.dir_comp_len)})...`);
+        const dirBytes = await source.readRange(boot.dir_offset, boot.dir_comp_len);
+
+        session = { source, headBytes, footerBytes, dirBytes, boot, archive: null, files: [] };
+
+        if (boot.encrypted) {
+          setStatus(`${source.name} is AEAD encrypted — enter password to unlock Central Directory.`);
+          pwRow.style.display = "flex";
+          pwInput.value = "";
+          pwInput.focus();
+        } else {
+          openSession(null);
+        }
+      } catch (err) {
+        setStatus(`Failed to open archive: ${err}`, "error");
+      }
+    }
+
+    function openSession(password) {
+      if (!session) return;
+      try {
+        if (session.archive) {
+          session.archive.free();
+          session.archive = null;
+        }
+        const archive = new RemoteArchive(
+          session.headBytes,
+          session.footerBytes,
+          session.dirBytes,
+          password
+        );
+        const files = JSON.parse(archive.list_files_json());
+        session.archive = archive;
+        session.files = files;
+
+        pwRow.style.display = "none";
+        toolbar.style.display = "flex";
+        table.style.display = "table";
+        searchInput.value = "";
+        renderBadges();
+        renderRows("");
+
+        const totalStr = session.source.totalSize ? fmtBytes(session.source.totalSize) : "unknown";
+        const pct = session.source.totalSize
+          ? ((session.source.bytesRead / session.source.totalSize) * 100).toFixed(3)
+          : "?";
+        setStatus(
+          `Opened ${session.source.name} (${files.length} entries) — read only ${fmtBytes(session.source.bytesRead)} of ${totalStr} (${pct}%) via ${session.source.mode}!`,
+          "ok-text"
+        );
+      } catch (err) {
+        setStatus(`Failed to unlock archive: ${err}`, "error");
+      }
+    }
+
+    function renderBadges() {
+      badges.innerHTML = "";
+      const items = [
+        { text: session.source.mode, ok: true },
+        { text: `${session.files.length} entries` },
+        { text: `${session.archive.chunks_count()} chunks` },
+      ];
+      if (session.archive.is_encrypted()) items.push({ text: "AEAD Encrypted", ok: true });
+      if (session.archive.has_lossless_media()) items.push({ text: "Lossless-Media PNG" });
+      if (session.archive.dicts_count() > 0) items.push({ text: `${session.archive.dicts_count()} Zstd Dict` });
+      for (const b of items) {
+        const span = document.createElement("span");
+        span.className = b.ok ? "badge ok" : "badge";
+        span.textContent = b.text;
+        badges.appendChild(span);
+      }
+    }
+
+    function renderRows(query) {
+      const q = query.trim().toLowerCase();
+      rows.innerHTML = "";
+      currentFiltered = q
+        ? session.files.filter((f) => f.path.toLowerCase().includes(q))
+        : session.files;
+      renderedCount = 0;
+      renderNextPage();
+    }
+
+    function renderNextPage() {
+      const end = Math.min(renderedCount + PAGE_SIZE, currentFiltered.length);
+      const frag = document.createDocumentFragment();
+      for (let idx = renderedCount; idx < end; idx++) {
+        const f = currentFiltered[idx];
+        const tr = document.createElement("tr");
+        const tdPath = document.createElement("td");
+        tdPath.textContent = f.path;
+        const tdSize = document.createElement("td");
+        tdSize.textContent = f.is_dir ? "<DIR>" : fmtBytes(f.size);
+        const tdFetch = document.createElement("td");
+        tdFetch.textContent = f.is_dir ? "-" : `${fmtBytes(f.fetch_bytes)} (${f.chunks} ch)`;
+        const tdAct = document.createElement("td");
+
+        if (!f.is_dir) {
+          const btn = document.createElement("button");
+          btn.textContent = "Download";
+          btn.onclick = async () => {
+            btn.disabled = true;
+            btn.textContent = "Fetching...";
+            try {
+              const plan = JSON.parse(session.archive.file_fetch_plan_json(f.path));
+              const indices = new Uint32Array(plan.ranges.length);
+              const lengths = new Uint32Array(plan.ranges.length);
+              const fetchedBufs = [];
+              let totalChunkBytes = 0;
+
+              for (let i = 0; i < plan.ranges.length; i++) {
+                const r = plan.ranges[i];
+                const buf = await session.source.readRange(r.offset, r.length);
+                indices[i] = r.chunk_index;
+                lengths[i] = buf.byteLength;
+                totalChunkBytes += buf.byteLength;
+                fetchedBufs.push(buf);
+              }
+
+              const concat = new Uint8Array(totalChunkBytes);
+              let off = 0;
+              for (const b of fetchedBufs) {
+                concat.set(b, off);
+                off += b.byteLength;
+              }
+
+              const bytes = session.archive.decode_file_from_chunks(
+                f.path,
+                indices,
+                lengths,
+                concat
+              );
+              const blob = new Blob([bytes]);
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = f.path.split("/").pop();
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+
+              setStatus(
+                `Extracted '${f.path}' (${fmtBytes(bytes.byteLength)}) — BLAKE3 verified! Total session I/O: ${fmtBytes(session.source.bytesRead)}.`,
+                "ok-text"
+              );
+            } catch (err) {
+              setStatus(`Extract error for '${f.path}': ${err}`, "error");
+            } finally {
+              btn.disabled = false;
+              btn.textContent = "Download";
+            }
+          };
+          tdAct.appendChild(btn);
+        }
+        tr.append(tdPath, tdSize, tdFetch, tdAct);
+        frag.appendChild(tr);
+      }
+      rows.appendChild(frag);
+      renderedCount = end;
+
+      const remaining = currentFiltered.length - renderedCount;
+      if (remaining > 0) {
+        pager.style.display = "block";
+        loadMoreBtn.textContent = `Load More (${remaining} remaining of ${currentFiltered.length})`;
+      } else {
+        pager.style.display = "none";
+      }
+    }
+
+    function openValidatedUrl() {
+      const raw = urlInput.value.trim();
+      if (!raw) return;
+      try {
+        const safeUrl = validateHttpUrl(raw);
+        bootstrapSource(createHttpSource(safeUrl));
+      } catch (err) {
+        setStatus(`URL rejected: ${err.message}`, "error");
+      }
+    }
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files[0]) bootstrapSource(createLocalSource(e.target.files[0]));
+    });
+    openUrlBtn.addEventListener("click", openValidatedUrl);
+    urlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") openValidatedUrl();
+    });
+    loadMoreBtn.addEventListener("click", renderNextPage);
+    unlockBtn.addEventListener("click", () => openSession(pwInput.value));
+    pwInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") openSession(pwInput.value);
+    });
+    searchInput.addEventListener("input", () => {
+      if (session && session.archive) renderRows(searchInput.value);
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) bootstrapSource(createLocalSource(e.target.files[0]));
+    });
+
+    // Support `?url=https://...` safely: validate http/https scheme and require explicit user click!
+    const qUrl = new URLSearchParams(window.location.search).get("url");
+    if (qUrl) {
+      try {
+        urlInput.value = validateHttpUrl(qUrl);
+        setStatus("Remote URL prefilled from link — verify the URL and click 'Open Remote URL' to connect.");
+      } catch (err) {
+        setStatus(`Ignored unsafe ?url parameter: ${err.message}`, "error");
+      }
+    }
+  </script>
+</body>
+</html>
