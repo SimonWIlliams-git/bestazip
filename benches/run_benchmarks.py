@@ -1118,7 +1118,13 @@ console.log(JSON.stringify({{
 """,
             encoding="utf-8",
         )
-        r = subprocess.run([tools.node, str(js_probe)], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(
+            [tools.node, str(js_probe)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
         if r.returncode == 0 and r.stdout.strip():
             wasm_stats = json.loads(r.stdout.strip().splitlines()[-1])
             print(
