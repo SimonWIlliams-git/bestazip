@@ -12,18 +12,9 @@ It combines **`.7z`/`.tar.xz`-beating compression** on mixed PC workloads, **fas
 
 ## Headline Benchmark Summary (Median of 3 Runs, SHA-256 Verified)
 
-Reproducible on any machine via `python benches/run_benchmarks.py --runs 3` — see the full 8-suite report in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+![BESTAZIP Compression Benchmarks](docs/assets/benchmarks.jpg)
 
-| Benchmark Suite | `.zip` (DEFLATE) | `.tar.zst` (L3 MT) | `.7z` (LZMA2) | `.rar` (Solid Max) | **BESTAZIP (`baz`)** |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **1. Mixed PC (21.3 MiB)** | 8.01 MiB · 346 ms | 7.68 MiB · 341 ms | 4.85 MiB · 467 ms | 5.16 MiB · 467 ms | **4.04 MiB** (`Max +LM`, **-49.6%**) · **199 ms** unpack (`Balanced`, **#1**) |
-| **2. Photo & Media (13.2 MiB)** | 8.96 MiB | 8.97 MiB | 6.69 MiB | 6.53 MiB | **5.10 MiB** (`Max +LM`, **-43.1%**) · **5.74 MiB** bit-exact (**#1**) |
-| **3. Structured CSV/NDJSON/f64 (17.5 MiB)** | 2.57 MiB | 2.80 MiB | 788.7 KiB | 1.27 MiB | **149.2 KiB** (**120×**, **5.3× smaller than `.7z`**, **#1**) |
-| **4. Rust Source + 139 JSON (768 KiB)** | 206.5 KiB · 296 ms | 134.9 KiB · 287 ms | 104.6 KiB · 307 ms | 120.4 KiB · 446 ms | **107.7 KiB** · **80 ms** unpack (**3.6× faster**, **#1**) |
-| **5. Shifted Builds & Dedup (19.1 MiB)** | 9.10 MiB · 86 ms | 9.08 MiB · 76 ms | 1.36 MiB · 126 ms | 1.79 MiB · 152 ms | **1.36 MiB** (`14.01×`, **#1**) · **31 ms** unpack (`Fast`, **619 MiB/s**, **#1**) |
-| **6. Single-File O(1) Extract** | 24.7 ms | 41.1 ms (solid) | 144.5 ms (solid) | 129.3 ms (solid) | **18.7 ms** (**7.7× faster than `.7z`**, **#1**) |
-| **7. Incremental Backup (100 MiB, 1 file)** | 153.4 ms (re-pack) | 73.2 ms (re-pack) | — | 761.7 ms (re-pack) | **15.8 ms** `diff` · **20.3 ms** crash-safe `append` (**#1**) |
-| **8. Encrypted Browser HTTP Range** | Full download | Full download | Full download | Full download | **5.8 KiB (`0.11%`)** via 3 HTTP 206 requests in **260 KiB WASM** |
+Reproducible on any machine via `python benches/run_benchmarks.py --runs 3` — see the full 8-suite report in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ---
 
